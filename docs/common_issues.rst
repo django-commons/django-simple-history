@@ -97,6 +97,12 @@ Bulk update was introduced with Django 2.2. We can use the utility function
     >>> Poll.objects.first().question
     'Duplicate Question``
 
+The ``fields`` argument limits which columns are updated in the model table.
+The history record takes all tracked field values from the supplied instance.
+If you construct an instance with just its primary key and the fields to update,
+defaults for omitted fields can appear in history. To preserve the other stored
+values in history, load the existing instances before applying your changes.
+
 If your models require the use of an alternative model manager (usually because the
 default manager returns a filtered set), you can specify which manager to use with the
 ``manager`` argument:
