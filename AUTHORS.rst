@@ -118,6 +118,7 @@ Authors
 - Phillip Marshall
 - Prakash Venkatraman (`dopatraman <https://github.com/dopatraman>`_)
 - Rajesh Pappula
+- Raphael Apeh (`RaphaelApeh <https://github.com/RaphaelApeh>` _)
 - Ray Logel
 - Raynald de Lahondes
 - Renaud Perrin (`leminaw <https://github.com/leminaw>`_)

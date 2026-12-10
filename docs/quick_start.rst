@@ -63,7 +63,7 @@ Django tutorial:
         history = HistoricalRecords()
 
     class Choice(models.Model):
-        poll = models.ForeignKey(Poll)
+        poll = models.ForeignKey(Poll, on_delete=models.CASCADE)
         choice_text = models.CharField(max_length=200)
         votes = models.IntegerField(default=0)
         history = HistoricalRecords()
