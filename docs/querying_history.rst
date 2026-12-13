@@ -64,10 +64,19 @@ If you have a historical record for an instance and would like to retrieve the p
     None
     >>> poll.question = "what is up?"
     >>> poll.save()
-    >>> record.next_record
-    <HistoricalPoll: Poll object as of 2010-10-25 18:04:13.814128>
+    >>> record.next_record.question
+    'what is up?'
+    >>> newest = poll.history.first()
+    >>> newest.prev_record == record
+    True
+    >>> newest.next_record is None
+    True
 
-If a historical record is the first record, `prev_record` will be `None`.  Similarly, if it is the latest record, `next_record` will be `None`
+By default, history is ordered newest first. When the poll is created,
+``poll.history.first()`` returns the only record. After the update, ``record``
+still refers to the creation record, but calling ``poll.history.first()``
+again returns the update. The oldest record has no ``prev_record``, and the
+newest has no ``next_record``.
 
 Reverting the Model
 -------------------
