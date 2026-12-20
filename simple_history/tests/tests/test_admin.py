@@ -7,9 +7,10 @@ from django.contrib.admin.views.main import PAGE_VAR
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.contrib.messages.storage.fallback import FallbackStorage
+from django.db import connection
 from django.test import TestCase
 from django.test.client import RequestFactory
-from django.test.utils import override_settings
+from django.test.utils import CaptureQueriesContext, override_settings
 from django.urls import reverse
 from django.utils.dateparse import parse_datetime
 from django.utils.encoding import force_str
@@ -90,6 +91,25 @@ class AdminSiteTest(TestCase):
         self.assertContains(response, "Change reason")
         self.assertContains(response, "A random test reason")
         self.assertContains(response, self.user.username)
+
+    def test_history_list_loads_history_user_with_records(self):
+        self.login()
+        poll = Poll(question="why?", pub_date=today)
+        poll._history_user = self.user
+        poll.save()
+
+        def history_list_queries():
+            with CaptureQueriesContext(connection) as queries:
+                response = self.client.get(get_history_url(poll))
+            self.assertContains(response, self.user.username)
+            return len(queries)
+
+        one_record = history_list_queries()
+        for question in ("how?", "when?", "where?"):
+            poll.question = question
+            poll.save()
+        self.assertEqual(Poll.history.filter(id=poll.id).count(), 4)
+        self.assertEqual(history_list_queries(), one_record)
 
     def test_history_list_contains_diff_changes(self):
         self.login()

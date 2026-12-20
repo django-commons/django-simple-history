@@ -460,3 +460,11 @@ class PrefetchingMethodsTestCase(TestCase):
             self.assertEqual(len(historical_records), num_choices)
         with self.assertNumQueries(0):
             access_related_objs(historical_records)
+
+    def test__select_related_history_tracked_objs__keeps_selected_relations(self):
+        # Poll tracks no foreign keys, so there is nothing to add, and the
+        # relations selected before must stay selected.
+        historical_records = Poll.history.select_related(
+            "history_user"
+        )._select_related_history_tracked_objs()
+        self.assertEqual(historical_records.query.select_related, {"history_user": {}})
