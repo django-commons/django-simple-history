@@ -117,8 +117,8 @@ initial change for preexisting model instances:
 
     $ python manage.py populate_history --auto
 
-By default, history rows are inserted in batches of 200. This can be changed if needed for large tables
-by using the ``--batchsize`` option, for example ``--batchsize 500``.
+See :ref:`populate-history` for model selection, batch sizes, and how the
+command handles existing history.
 
 What Now?
 ---------
