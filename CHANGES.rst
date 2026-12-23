@@ -4,6 +4,9 @@ Changes
 Unreleased
 ----------
 
+- Fixed ``clean_duplicate_history`` for models whose default manager uses
+  ``prefetch_related()`` (gh-1601)
+
 
 3.11.0 (2025-12-09)
 -------------------

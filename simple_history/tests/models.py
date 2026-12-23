@@ -32,6 +32,17 @@ class Poll(models.Model):
         return reverse("poll-detail", kwargs={"pk": self.pk})
 
 
+class PrefetchingPollManager(models.Manager):
+    def get_queryset(self):
+        return super().get_queryset().prefetch_related("related_polls")
+
+
+class PrefetchingPoll(models.Model):
+    related_polls = models.ManyToManyField(Poll)
+    objects = PrefetchingPollManager()
+    history = HistoricalRecords()
+
+
 class PollWithNonEditableField(models.Model):
     question = models.CharField(max_length=200)
     pub_date = models.DateTimeField("date published")
