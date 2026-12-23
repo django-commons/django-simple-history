@@ -12,6 +12,9 @@ Unreleased
 
 **Bug fixes:**
 
+- Render history form fields as read-only for users without permission to
+  change history (gh-1362)
+
 
 **Other changes:**
 

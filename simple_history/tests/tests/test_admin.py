@@ -1049,10 +1049,23 @@ class AdminSiteTest(TestCase):
             title_prefix=PermissionAction.VIEW, choose_date=False
         )
 
+    def test_history_form_view__read_only_fields_for_viewer(self):
+        user = User.objects.create(username="astronomer", is_staff=True)
+        user.user_permissions.add(Permission.objects.get(codename="view_planet"))
+        self.client.force_login(user)
+        planet = Planet.objects.create(star="Sun")
+
+        response = self.client.get(get_history_url(planet, 0))
+
+        self.assertContains(response, "Sun")
+        self.assertNotContains(response, 'name="star"')
+        self.assertIn("star", response.context["adminform"].readonly_fields)
+
     def test_history_form_view__shows_revert_button_by_default(self):
         self.login()
         planet = Planet.objects.create(star="Sun")
         response = self.client.get(get_history_url(planet, 0))
+        self.assertContains(response, 'name="star"')
         self.assertContains(response, "Revert Planet")
         self.assertContains(response, "Revert Sun")
         self.assertContains(response, "Press the 'Revert' button")
