@@ -696,9 +696,14 @@ class AdminSiteTest(TestCase):
             admin.history_view(request, str(poll.id))
 
         records = mock_render.call_args[0][2]["page_obj"].object_list
-        self.assertEqual(len(records), 2)
-        for record in records:
-            self.assertEqual(len(record.history_delta_changes), 1)
+        changes = [record.history_delta_changes for record in records]
+        self.assertEqual(
+            changes,
+            [
+                [{"field": "Question", "old": "change_1", "new": "change_2"}],
+                [{"field": "Question", "old": "change_0", "new": "change_1"}],
+            ],
+        )
 
     def test_response_change_change_history_setting_off(self):
         """
