@@ -12,6 +12,8 @@ Unreleased
 
 **Bug fixes:**
 
+- The admin history page loads ``history_user`` with the records again for models
+  that track no foreign keys, instead of with one query per record (gh-1677)
 
 **Other changes:**
 

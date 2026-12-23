@@ -82,6 +82,11 @@ class HistoricalQuerySet(QuerySet):
             for field in self.model.tracked_fields
             if isinstance(field, models.ForeignKey)
         ]
+        if not field_names:
+            # ``select_related()`` without names would replace the relations
+            # already selected (such as ``history_user``) with every non-null
+            # foreign key.
+            return self._chain()
         return self.select_related(*field_names)
 
     def _clone(self) -> "HistoricalQuerySet":
