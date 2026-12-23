@@ -2,6 +2,35 @@ Utils
 =====
 
 
+.. _populate-history:
+
+populate_history
+----------------
+
+When you add history tracking to an existing model, run ``populate_history``
+after applying the migrations. It creates an initial history record from
+the current state of each instance returned by the model's default manager.
+It cannot reconstruct earlier changes.
+
+To populate specific models, pass one or more ``app_label.ModelName`` arguments:
+
+.. code-block:: bash
+
+    python manage.py populate_history polls.Poll polls.Choice
+
+To discover all registered models, use ``--auto``. The command inserts records
+in batches of 200 by default. Use ``--batchsize`` to adjust this:
+
+.. code-block:: bash
+
+    python manage.py populate_history --auto --batchsize 500
+
+.. note::
+
+    The command skips an entire model if it already has any history records.
+    For example, if one poll already has history, running the command again
+    will not fill in missing history for other polls.
+
 clean_duplicate_history
 -----------------------
 
