@@ -6,7 +6,7 @@ from django.apps import apps as django_apps
 from django.conf import settings
 from django.contrib import admin
 from django.contrib.admin import helpers
-from django.contrib.admin.utils import unquote
+from django.contrib.admin.utils import flatten_fieldsets, unquote
 from django.contrib.admin.views.main import PAGE_VAR
 from django.contrib.auth import get_permission_codename, get_user_model
 from django.core.exceptions import PermissionDenied
@@ -252,11 +252,15 @@ class SimpleHistoryAdmin(admin.ModelAdmin):
         else:
             form = form_class(instance=obj)
 
+        fieldsets = self.get_fieldsets(request, obj)
+        can_change = self.has_change_history_permission(request, obj)
         admin_form = helpers.AdminForm(
             form,
-            self.get_fieldsets(request, obj),
-            self.prepopulated_fields,
-            self.get_readonly_fields(request, obj),
+            fieldsets,
+            self.prepopulated_fields if can_change else {},
+            self.get_readonly_fields(request, obj)
+            if can_change
+            else flatten_fieldsets(fieldsets),
             model_admin=self,
         )
 
@@ -282,7 +286,7 @@ class SimpleHistoryAdmin(admin.ModelAdmin):
             "change": True,
             "has_add_permission": self.has_add_permission(request),
             "has_view_permission": self.has_view_history_permission(request, obj),
-            "has_change_permission": self.has_change_history_permission(request, obj),
+            "has_change_permission": can_change,
             "has_delete_permission": self.has_delete_permission(request, obj),
             "has_file_field": True,
             "has_absolute_url": False,
