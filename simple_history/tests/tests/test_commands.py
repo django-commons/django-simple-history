@@ -93,6 +93,20 @@ class TestPopulateHistory(TestCase):
         self.assertEqual(Book.history.all().count(), 1)
         self.assertEqual(Poll.history.all().count(), 0)
 
+    def test_empty_model_is_skipped(self):
+        Poll.objects.all().delete()
+        Poll.history.all().delete()
+        out = StringIO()
+        management.call_command(
+            self.command_name, "tests.poll", stdout=out, stderr=StringIO()
+        )
+        self.assertIn(populate_history.Command.EMPTY_MODEL_FOUND, out.getvalue())
+        self.assertNotIn(
+            populate_history.Command.START_SAVING_FOR_MODEL.format(model=Poll),
+            out.getvalue(),
+        )
+        self.assertEqual(Poll.history.all().count(), 0)
+
     def test_failing_wont_save(self):
         Poll.objects.create(question="Will this populate?", pub_date=datetime.now())
         Poll.history.all().delete()

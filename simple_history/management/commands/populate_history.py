@@ -21,6 +21,7 @@ class Command(BaseCommand):
     START_SAVING_FOR_MODEL = "Saving historical records for {model}\n"
     DONE_SAVING_FOR_MODEL = "Finished saving historical records for {model}\n"
     EXISTING_HISTORY_FOUND = "Existing history found, skipping model"
+    EMPTY_MODEL_FOUND = "No records found, skipping model"
     INVALID_MODEL_ARG = "An invalid model was specified"
 
     def add_arguments(self, parser):
@@ -161,6 +162,14 @@ class Command(BaseCommand):
                         msg=self.EXISTING_HISTORY_FOUND, model=model
                     )
                 )
+                continue
+            if not model._default_manager.exists():
+                if self.verbosity >= 1:
+                    self.stdout.write(
+                        "{msg} {model}\n".format(
+                            msg=self.EMPTY_MODEL_FOUND, model=model
+                        )
+                    )
                 continue
             if self.verbosity >= 1:
                 self.stdout.write(self.START_SAVING_FOR_MODEL.format(model=model))
