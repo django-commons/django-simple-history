@@ -6,6 +6,7 @@ from django.contrib.admin.utils import quote
 from django.contrib.admin.views.main import PAGE_VAR
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
+from django.contrib.contenttypes.models import ContentType
 from django.contrib.messages.storage.fallback import FallbackStorage
 from django.db import connection
 from django.test import TestCase
@@ -99,6 +100,8 @@ class AdminSiteTest(TestCase):
         poll.save()
 
         def history_list_queries():
+            # Otherwise only the first request looks up the content type.
+            ContentType.objects.clear_cache()
             with CaptureQueriesContext(connection) as queries:
                 response = self.client.get(get_history_url(poll))
             self.assertContains(response, self.user.username)
