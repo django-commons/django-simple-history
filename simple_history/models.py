@@ -12,7 +12,7 @@ from django.conf import settings
 from django.contrib import admin
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ImproperlyConfigured, ObjectDoesNotExist
-from django.db import models
+from django.db import models, router
 from django.db.models import ManyToManyField
 from django.db.models.fields.proxy import OrderWrt
 from django.db.models.fields.related import ForeignKey
@@ -707,18 +707,16 @@ class HistoricalRecords:
             m2m_history_model = self.m2m_models[field]
             original_instance = history_instance.instance
             through_model = getattr(original_instance, field.name).through
-            through_model_field_names = [f.name for f in through_model._meta.fields]
-            through_model_fk_field_names = [
-                f.name for f in through_model._meta.fields if isinstance(f, ForeignKey)
-            ]
+            through_model_field_names = [f.attname for f in through_model._meta.fields]
 
             insert_rows = []
 
             through_field_name = utils.get_m2m_field_name(field)
-            rows = through_model.objects.using(instance._state.db).filter(
+            # Read from the database Django writes the through rows to
+            using = router.db_for_write(through_model, instance=instance)
+            rows = through_model.objects.using(using).filter(
                 **{through_field_name: instance}
             )
-            rows = rows.select_related(*through_model_fk_field_names)
             for row in rows:
                 insert_row = {"history": history_instance}
 

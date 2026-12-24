@@ -136,6 +136,7 @@ from .utils import (
     HistoricalTestCase,
     database_router_override_settings,
     database_router_override_settings_history_in_diff_db,
+    database_router_override_settings_write_to_default,
     middleware_override_settings,
 )
 
@@ -1985,6 +1986,28 @@ class MultiDBWithUsingTest(TestCase):
         self.assertEqual(
             [row.place_id for row in record.places.using(self.db_name)], [place.pk]
         )
+
+    def test_multidb_m2m_with_history_on_default(self):
+        place = Place.objects.using(self.db_name).create(name="Here")
+        poll = PollWithManyToMany.objects.using(self.db_name).create(
+            question="what's up?", pub_date=today
+        )
+        poll.places.add(place)
+
+        record = poll.history.using("default").first()
+        self.assertEqual([row.place_id for row in record.places.all()], [place.pk])
+
+    @override_settings(**database_router_override_settings_write_to_default)
+    def test_multidb_m2m_on_instance_loaded_from_replica(self):
+        place = Place.objects.create(name="Here")
+        poll = PollWithManyToMany.objects.create(question="what's up?", pub_date=today)
+        # "other" is not actually replicated in the tests, so copy the row
+        poll.save_base(using=self.db_name, raw=True)
+        poll = PollWithManyToMany.objects.using(self.db_name).get(pk=poll.pk)
+        poll.places.add(place)
+
+        record = poll.history.first()
+        self.assertEqual([row.place_id for row in record.places.all()], [place.pk])
 
 
 class ForeignKeyToSelfTest(TestCase):
