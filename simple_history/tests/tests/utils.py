@@ -107,6 +107,19 @@ database_router_override_settings_history_in_diff_db = {
 }
 
 
+class TestWriteToDefaultDbRouter:
+    def db_for_write(self, model, **hints):
+        return "default"
+
+    def allow_relation(self, obj1, obj2, **hints):
+        return True
+
+
+database_router_override_settings_write_to_default = {
+    "DATABASE_ROUTERS": ["simple_history.tests.tests.utils.TestWriteToDefaultDbRouter"]
+}
+
+
 class PermissionAction(Enum):
     ADD = "add"
     CHANGE = "change"
