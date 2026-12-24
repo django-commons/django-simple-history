@@ -82,6 +82,21 @@ class PollWithExcludedFKField(models.Model):
     history = HistoricalRecords(excluded_fields=["place"])
 
 
+class PollWithPlaceManager(models.Manager):
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        return queryset.select_related("place").prefetch_related("place")
+
+
+class PollWithExcludedFieldAndRelatedManager(models.Model):
+    question = models.CharField(max_length=200)
+    pub_date = models.DateTimeField("date published")
+    place = models.ForeignKey("Place", on_delete=models.CASCADE)
+
+    objects = PollWithPlaceManager()
+    history = HistoricalRecords(excluded_fields=["pub_date"])
+
+
 class AlternativePollManager(models.Manager):
     def get_queryset(self):
         return super().get_queryset().exclude(id=1)

@@ -64,7 +64,10 @@ def get_excluded_field_values(history_model, pks):
     ]
     if not attnames:
         return {}
-    objs = model.objects.only(*attnames).in_bulk(pks)
+    # Related objects the default manager loads aren't needed, and would conflict with
+    # `only()` or cause a query per object
+    queryset = model.objects.select_related(None).prefetch_related(None)
+    objs = queryset.only(*attnames).in_bulk(pks)
     return {
         pk: {name: getattr(obj, name) for name in attnames} for pk, obj in objs.items()
     }

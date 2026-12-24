@@ -12,7 +12,9 @@ from ..models import (
     Document,
     ManyToManyModelOther,
     ModelWithExcludedManyToMany,
+    Place,
     Poll,
+    PollWithExcludedFieldAndRelatedManager,
     PollWithExcludeFields,
     RankedDocument,
 )
@@ -151,6 +153,21 @@ class AsOfExcludedFieldsTestCase(TestCase):
         self.assertEqual(len(records), 5)
         for p in records:
             self.assertEqual(p.pub_date, None if p.pk == deleted_pk else pub_date)
+
+    def test_default_manager_loading_related_objects(self):
+        pub_date = datetime(2030, 1, 1)
+        for i in range(3):
+            PollWithExcludedFieldAndRelatedManager.objects.create(
+                question=str(i),
+                pub_date=pub_date,
+                place=Place.objects.create(name=str(i)),
+            )
+
+        history = PollWithExcludedFieldAndRelatedManager.history
+        with self.assertNumQueries(2):
+            polls = list(history.as_instances())
+        self.assertEqual([p.pub_date for p in polls], [pub_date] * 3)
+        self.assertEqual(history.first().instance.pub_date, pub_date)
 
     def test_only_many_to_many_excluded(self):
         model = ModelWithExcludedManyToMany.objects.create(name="old")
