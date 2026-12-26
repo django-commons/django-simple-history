@@ -19,6 +19,7 @@ from ..models import (
     Poll,
     PollWithCustomManager,
     PollWithExcludeFields,
+    PrefetchingPoll,
     Restaurant,
 )
 
@@ -229,6 +230,17 @@ class TestCleanDuplicateHistory(TestCase):
         self.assertIn(
             clean_duplicate_history.Command.NO_REGISTERED_MODELS, out.getvalue()
         )
+
+    def test_prefetching_default_manager(self):
+        poll = PrefetchingPoll.objects.create()
+        poll.save()
+        self.assertEqual(poll.history.count(), 2)
+
+        management.call_command(
+            self.command_name, "tests.prefetchingpoll", stdout=StringIO()
+        )
+
+        self.assertEqual(poll.history.count(), 1)
 
     def test_auto_dry_run(self):
         p = Poll.objects.create(

@@ -12,6 +12,9 @@ Unreleased
 
 **Bug fixes:**
 
+- Fixed ``clean_duplicate_history`` for models whose default manager uses
+  ``prefetch_related()`` (gh-1601)
+
 
 **Other changes:**
 
