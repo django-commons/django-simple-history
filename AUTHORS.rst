@@ -62,6 +62,7 @@ Authors
 - Héctor Durán (`hector97i <https://github.com/hector97i>`_)
 - Hernan Esteves (`sevetseh28 <https://github.com/sevetseh28>`_)
 - Hielke Walinga (`hwalinga <https://github.com/hwalinga>`_)
+- `hudakjakub <https://github.com/hudakjakub>`_
 - Hugo van Kemenade (`hugovk <https://github.com/hugovk>`_)
 - Jack Cushman (`jcushman <https://github.com/jcushman>`_)
 - Jake Howard (`RealOrangeOne <https://github.com/realorangeone>`_)

@@ -1,5 +1,5 @@
 from django.db import transaction
-from django.db.models import Case, ForeignKey, ManyToManyField, Q, When
+from django.db.models import Case, ForeignKey, ManyToManyField, Model, Q, When
 from django.forms.models import model_to_dict
 
 from simple_history.exceptions import AlternativeManagerError, NotHistoricalModelError
@@ -50,7 +50,7 @@ def get_history_model_for_model(model):
     return get_history_manager_for_model(model).model
 
 
-def get_app_model_primary_key_name(model):
+def get_app_model_primary_key_name(model: Model | type[Model]) -> str:
     """Return the primary key name for a given app model."""
     if isinstance(model._meta.pk, ForeignKey):
         return model._meta.pk.name + "_id"
