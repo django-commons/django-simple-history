@@ -11,12 +11,14 @@ from django.utils import timezone
 
 from simple_history.exceptions import AlternativeManagerError, NotHistoricalModelError
 from simple_history.tests.models import (
+    Book,
     BulkCreateManyToManyModel,
     Document,
     Place,
     Poll,
     PollChildBookWithManyToMany,
     PollChildRestaurantWithManyToMany,
+    PollInfo,
     PollWithAlternativeManager,
     PollWithExcludeFields,
     PollWithHistoricalSessionAttr,
@@ -31,6 +33,7 @@ from simple_history.tests.models import (
 from simple_history.utils import (
     bulk_create_with_history,
     bulk_update_with_history,
+    get_app_model_primary_key_name,
     get_history_manager_for_model,
     get_history_model_for_model,
     get_m2m_field_name,
@@ -39,6 +42,16 @@ from simple_history.utils import (
 )
 
 User = get_user_model()
+
+
+class GetAppModelPrimaryKeyNameTestCase(unittest.TestCase):
+    def test_custom_primary_key(self):
+        self.assertEqual(get_app_model_primary_key_name(Book), "isbn")
+        self.assertEqual(get_app_model_primary_key_name(Book()), "isbn")
+
+    def test_one_to_one_primary_key(self):
+        self.assertEqual(get_app_model_primary_key_name(PollInfo), "poll_id")
+        self.assertEqual(get_app_model_primary_key_name(PollInfo()), "poll_id")
 
 
 class GetM2MFieldNamesTestCase(unittest.TestCase):
