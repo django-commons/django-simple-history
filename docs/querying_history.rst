@@ -49,25 +49,33 @@ e.g. ``Choice.history.filter(choice_text='Not Much')`` will work!
 Getting previous and next historical record
 -------------------------------------------
 
-If you have a historical record for an instance and would like to retrieve the previous historical record (older) or next historical record (newer), `prev_record` and `next_record` read-only attributes can be used, respectively.
+By default, history is ordered from newest to oldest, so ``first()`` returns
+the latest record and ``last()`` returns the earliest. Use ``earliest()`` and
+``latest()`` to make the chronological order explicit.
+
+The read-only attributes ``prev_record`` and ``next_record`` point to the
+previous (older) and next (newer) records for the same instance.
+They return ``None`` when there is no record in that direction.
 
 .. code-block:: pycon
 
-    >>> from polls.models import Poll, Choice
-    >>> from datetime import datetime
-    >>> poll = Poll.objects.create(question="what's up?", pub_date=datetime.now())
-    >>>
-    >>> record = poll.history.first()
-    >>> record.prev_record
-    None
-    >>> record.next_record
-    None
+    >>> from polls.models import Poll
+    >>> from django.utils import timezone
+    >>> poll = Poll.objects.create(question="what's up?", pub_date=timezone.now())
     >>> poll.question = "what is up?"
     >>> poll.save()
-    >>> record.next_record
-    <HistoricalPoll: Poll object as of 2010-10-25 18:04:13.814128>
-
-If a historical record is the first record, `prev_record` will be `None`.  Similarly, if it is the latest record, `next_record` will be `None`
+    >>> oldest = poll.history.earliest()
+    >>> newest = poll.history.latest()
+    >>> poll.history.first() == newest
+    True
+    >>> newest.prev_record == oldest
+    True
+    >>> oldest.next_record == newest
+    True
+    >>> oldest.prev_record is None
+    True
+    >>> newest.next_record is None
+    True
 
 Reverting the Model
 -------------------
