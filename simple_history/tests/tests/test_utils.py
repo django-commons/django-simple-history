@@ -148,6 +148,23 @@ class BulkCreateWithHistoryTestCase(TestCase):
         self.assertEqual(Poll.objects.count(), 5)
         self.assertEqual(Poll.history.count(), 5)
 
+    def test_bulk_create_history_ignore_conflicts_with_identical_existing(self):
+        # With ignore_conflicts, pks are not returned and created objects
+        # are re-fetched by field values; a pre-existing identical row
+        # must not be returned or get a spurious history record.
+        now = timezone.now()
+        existing = Poll.objects.create(question="Question 1", pub_date=now)
+        result = bulk_create_with_history(
+            [Poll(question="Question 1", pub_date=now)],
+            Poll,
+            ignore_conflicts=True,
+        )
+        self.assertEqual(Poll.objects.count(), 2)
+        self.assertEqual(len(result), 1)
+        self.assertNotEqual(result[0].pk, existing.pk)
+        self.assertEqual(Poll.history.count(), 2)
+        self.assertEqual(Poll.history.filter(id=existing.pk).count(), 1)
+
     @override_settings(SIMPLE_HISTORY_ENABLED=False)
     def test_bulk_create_history_with_disabled_setting(self):
         bulk_create_with_history(self.data, Poll)
@@ -345,7 +362,13 @@ class BulkCreateWithHistoryTransactionTestCase(TransactionTestCase):
         model = Mock(
             _default_manager=Mock(
                 bulk_create=Mock(return_value=[Place(name="Place 1")]),
-                filter=Mock(return_value=Mock(order_by=Mock(return_value=objects))),
+                filter=Mock(
+                    return_value=Mock(
+                        exclude=Mock(
+                            return_value=Mock(order_by=Mock(return_value=objects))
+                        )
+                    )
+                ),
             ),
             _meta=Mock(get_fields=Mock(return_value=[])),
         )
