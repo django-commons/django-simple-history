@@ -1,4 +1,4 @@
-from django.db import transaction
+from django.db import connections, transaction
 from django.db.models import Case, ForeignKey, ManyToManyField, Q, When
 from django.forms.models import model_to_dict
 
@@ -121,6 +121,37 @@ def bulk_create_with_history(
     history_manager = get_history_manager_for_model(model)
     model_manager = model._default_manager
 
+    # When the database cannot return the new pks (or conflicts are
+    # ignored), the created objects are re-fetched below by matching all
+    # their field values. Snapshot the pks of pre-existing rows that
+    # match, so they are not mistaken for newly created objects (which
+    # would return them and create spurious history for them).
+    objs = list(objs)
+    cumulative_filter = None
+    obj_when_list = []
+    for i, obj in enumerate(objs):
+        attributes = dict(
+            filter(
+                lambda x: x[1] is not None,
+                model_to_dict(obj, exclude=exclude_fields).items(),
+            )
+        )
+        q = Q(**attributes)
+        cumulative_filter = (cumulative_filter | q) if cumulative_filter else q
+        obj_when_list.append(When(**attributes, then=i))
+    db = model_manager.db if isinstance(model_manager.db, str) else "default"
+    connection = connections[db]
+    refetch_required = ignore_conflicts or not (
+        connection.features.can_return_rows_from_bulk_insert
+    )
+    pre_existing_pks = (
+        set(
+            model_manager.filter(cumulative_filter).values_list("pk", flat=True)
+        )
+        if refetch_required and cumulative_filter is not None
+        else set()
+    )
+
     second_transaction_required = True
     with transaction.atomic(savepoint=False):
         objs_with_id = model_manager.bulk_create(
@@ -140,28 +171,13 @@ def bulk_create_with_history(
         with transaction.atomic(savepoint=False):
             # Generate a common query to avoid n+1 selections
             #   https://github.com/django-commons/django-simple-history/issues/974
-            cumulative_filter = None
-            obj_when_list = []
-            for i, obj in enumerate(objs_with_id):
-                attributes = dict(
-                    filter(
-                        lambda x: x[1] is not None,
-                        model_to_dict(obj, exclude=exclude_fields).items(),
-                    )
-                )
-                q = Q(**attributes)
-                cumulative_filter = (cumulative_filter | q) if cumulative_filter else q
-                # https://stackoverflow.com/a/49625179/1960509
-                # DEV: If an attribute has `then` as a key
-                #   then they'll also run into issues with `bulk_update`
-                #   due to shared implementation
-                #   https://github.com/django/django/blob/4.0.4/django/db/models/query.py#L624-L638
-                obj_when_list.append(When(**attributes, then=i))
+            # The filter/ordering were built before insertion (above);
+            # pre-existing matching rows are excluded by pk.
             obj_list = (
                 list(
-                    model_manager.filter(cumulative_filter).order_by(
-                        Case(*obj_when_list)
-                    )
+                    model_manager.filter(cumulative_filter)
+                    .exclude(pk__in=pre_existing_pks)
+                    .order_by(Case(*obj_when_list))
                 )
                 if objs_with_id
                 else []
