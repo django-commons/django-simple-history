@@ -12,6 +12,9 @@ Unreleased
 
 **Bug fixes:**
 
+- Fixed traversal of ``HistoricForeignKey`` and ``HistoricOneToOneField`` from
+  instances returned by ``HistoricalQuerySet.as_instances()`` (gh-1272)
+
 
 **Other changes:**
 
