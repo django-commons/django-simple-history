@@ -2867,6 +2867,26 @@ class HistoricForeignKeyTest(TestCase):
         pt1i = pt1h.instance
         self.assertEqual(pt1i.organization.name, "original")
 
+    def test_historic_to_historic_as_instances(self):
+        """
+        Accessing a historic relation from an instance returned by
+        ``as_instances()`` uses the instance's history date as the timepoint.
+        """
+        org = TestOrganizationWithHistory.objects.create(name="original")
+        TestHistoricParticipantToHistoricOrganization.objects.create(
+            name="p1", organization=org
+        )
+        org.name = "modified"
+        org._history_date = timezone.now() + timedelta(seconds=1)
+        org.save()
+
+        historic_participant = (
+            TestHistoricParticipantToHistoricOrganization.history.filter(name="p1")
+            .as_instances()
+            .first()
+        )
+        self.assertEqual(historic_participant.organization.name, "original")
+
     @staticmethod
     def create_objects_for_prefetch_testing(
         *,
