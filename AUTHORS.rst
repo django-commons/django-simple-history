@@ -26,6 +26,7 @@ Authors
 - Brian Dixon
 - Brian Mesick (`bmedx <https://github.com/bmedx>`_)
 - Buddy Lindsey, Jr.
+- `cangercat <https://github.com/cangercat>`_
 - Carlos San Emeterio (`Carlos-San-Emeterio <https://github.com/Carlos-San-Emeterio>`_)
 - Christian Clauss (`cclauss <https://github.com/cclauss>`_)
 - Christopher Broderick (`uhurusurfa <https://github.com/uhurusurfa>`_)

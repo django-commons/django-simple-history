@@ -353,6 +353,11 @@ class Restaurant(Place):
     updates = HistoricalRecords()
 
 
+class BookshopWithHistory(Place):
+    books = models.ManyToManyField("Book")
+    history = HistoricalRecords(m2m_fields=[books])
+
+
 class Person(models.Model):
     name = models.CharField(max_length=100)
 
