@@ -10,6 +10,7 @@ from typing import TypeVar
 from django.apps import apps
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.core import serializers
 from django.core.exceptions import ImproperlyConfigured, ObjectDoesNotExist
 from django.core.files.base import ContentFile
 from django.db import IntegrityError, models
@@ -49,6 +50,7 @@ from ..models import (
     BaseTestParticipantToOrganization,
     Book,
     Bookcase,
+    BookshopWithHistory,
     BucketData,
     BucketDataRegisterChangedBy,
     BucketMember,
@@ -2043,6 +2045,30 @@ class InheritedManyToManyTest(TestCase):
         self.poll_rstr = self.model_rstr.objects.create(
             question="what's up?", pub_date=today
         )
+
+    def test_load_child_fixture_with_many_to_many(self):
+        fixture = [
+            {
+                "model": BookshopWithHistory._meta.label_lower,
+                "pk": self.place.pk,
+                "fields": {"books": [self.book.pk]},
+            }
+        ]
+        (shop,) = serializers.deserialize("python", fixture)
+        shop.save()
+
+        record = BookshopWithHistory.history.get()
+        self.assertEqual(record.id, self.place.pk)
+        self.assertEqual(record.name, self.place.name)
+        self.assertEqual(record.books.get().book, self.book)
+
+    def test_m2m_change_preserves_loaded_parent_fields(self):
+        shop = BookshopWithHistory.objects.create(name="Original")
+        shop.name = "Unsaved"
+        shop.books.add(self.book)
+
+        self.assertEqual(shop.name, "Unsaved")
+        self.assertEqual(shop.history.first().name, "Unsaved")
 
     def test_separation(self):
         self.assertEqual(self.poll_book.history.all().count(), 1)

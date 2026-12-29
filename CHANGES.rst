@@ -12,6 +12,8 @@ Unreleased
 
 **Bug fixes:**
 
+- Fixed loading fixtures for models that use multi-table inheritance and track
+  many-to-many fields (gh-1354)
 
 **Other changes:**
 

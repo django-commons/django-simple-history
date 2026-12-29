@@ -699,6 +699,20 @@ class HistoricalRecords:
             return
 
         if action in ("post_add", "post_remove", "post_clear"):
+            # Fixtures load each table separately. A child can have its parent
+            # link set while the inherited fields still hold their defaults.
+            for link in instance._meta.parents.values():
+                if link is not None and getattr(instance, link.attname) != getattr(
+                    instance, link.target_field.attname
+                ):
+                    instance.refresh_from_db(
+                        fields=[
+                            f.attname
+                            for f in instance._meta.concrete_fields
+                            if f.model is not type(instance)
+                        ]
+                    )
+                    break
             # It should be safe to ~ this since the row must exist to modify m2m on it
             self.create_historical_record(instance, "~")
 
