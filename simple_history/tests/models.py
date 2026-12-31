@@ -925,6 +925,63 @@ class ModelWithMultipleNoDBIndex(models.Model):
     history = HistoricalRecords(no_db_index=["name", "fk", "other"])
 
 
+class ModelWithForeignKeyDBIndex(models.Model):
+    fk_default = models.ForeignKey(
+        "Library", on_delete=models.CASCADE, null=True, related_name="+"
+    )
+    fk_indexed = models.ForeignKey(
+        "Library", on_delete=models.CASCADE, null=True, db_index=True, related_name="+"
+    )
+    fk_no_index = models.ForeignKey(
+        "Library", on_delete=models.CASCADE, null=True, db_index=False, related_name="+"
+    )
+    fk_no_index_and_opt_out = models.ForeignKey(
+        "Library", on_delete=models.CASCADE, null=True, db_index=False, related_name="+"
+    )
+    fk_unique_no_index = models.ForeignKey(
+        "Library",
+        on_delete=models.CASCADE,
+        null=True,
+        unique=True,
+        db_index=False,
+        related_name="+",
+    )
+    o2o_default = models.OneToOneField(
+        "Library", on_delete=models.CASCADE, null=True, related_name="+"
+    )
+    o2o_no_index = models.OneToOneField(
+        "Library",
+        on_delete=models.CASCADE,
+        null=True,
+        db_index=False,
+        related_name="+",
+    )
+    o2o_no_index_opt_out = models.OneToOneField(
+        "Library",
+        on_delete=models.CASCADE,
+        null=True,
+        db_index=False,
+        related_name="+",
+    )
+    historic_fk_no_index = HistoricForeignKey(
+        "Library", on_delete=models.CASCADE, null=True, db_index=False, related_name="+"
+    )
+    history = HistoricalRecords(
+        no_db_index=["fk_no_index_and_opt_out", "o2o_no_index_opt_out"]
+    )
+
+
+class ModelWithPrimaryKeyOneToOneNoDBIndex(models.Model):
+    library = models.OneToOneField(
+        "Library",
+        on_delete=models.CASCADE,
+        primary_key=True,
+        db_index=False,
+        related_name="+",
+    )
+    history = HistoricalRecords()
+
+
 class BaseTestOrganization(models.Model):
     """Abstract base model for the various organization models below."""
 

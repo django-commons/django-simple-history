@@ -153,6 +153,7 @@ Authors
 - `Mattia Fantoni <https://github.com/MattFanto>`_
 - `Trent Holliday <https://github.com/trumpet2012>`_
 - Denys Rozum (`denusbtw <https://github.com/denusbtw>`_)
+- Nisarg Bhatt (`nisarg1212 <https://github.com/nisarg1212>`_)
 
 Background
 ==========

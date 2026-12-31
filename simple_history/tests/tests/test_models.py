@@ -12,10 +12,10 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ImproperlyConfigured, ObjectDoesNotExist
 from django.core.files.base import ContentFile
-from django.db import IntegrityError, models
+from django.db import IntegrityError, connection, models
 from django.db.models import Prefetch
 from django.db.models.fields.proxy import OrderWrt
-from django.test import TestCase, override_settings
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -82,9 +82,11 @@ from ..models import (
     ModelWithCustomAttrOneToOneField,
     ModelWithExcludedManyToMany,
     ModelWithFkToModelWithHistoryUsingBaseModelDb,
+    ModelWithForeignKeyDBIndex,
     ModelWithHistoryInDifferentDb,
     ModelWithHistoryUsingBaseModelDb,
     ModelWithMultipleNoDBIndex,
+    ModelWithPrimaryKeyOneToOneNoDBIndex,
     ModelWithSingleNoDBIndexUnique,
     MultiOneToOne,
     MyOverrideModelNameRegisterMethod1,
@@ -2719,6 +2721,53 @@ class ModelWithSingleNoDBIndexUniqueTest(TestCase):
         # keeps index
         self.assertTrue(self.model._meta.get_field("name_keeps_index").db_index)
         self.assertTrue(self.history_model._meta.get_field("name_keeps_index").db_index)
+
+
+class ModelWithForeignKeyDBIndexTest(TransactionTestCase):
+    def test_field_indices(self):
+        model = ModelWithForeignKeyDBIndex
+        history_model = model.history.model
+
+        expected = [
+            ("fk_default", True, True),
+            ("fk_indexed", True, True),
+            ("fk_no_index", False, False),
+            ("fk_no_index_and_opt_out", False, False),
+            ("fk_unique_no_index", False, True),
+            ("o2o_default", True, True),
+            ("o2o_no_index", False, True),
+            ("o2o_no_index_opt_out", False, False),
+            ("historic_fk_no_index", False, False),
+        ]
+        for field_name, base_expected, history_expected in expected:
+            with self.subTest(field=field_name):
+                self.assertEqual(
+                    model._meta.get_field(field_name).db_index, base_expected
+                )
+                self.assertEqual(
+                    history_model._meta.get_field(field_name).db_index,
+                    history_expected,
+                )
+
+        self.assertFalse(
+            ModelWithPrimaryKeyOneToOneNoDBIndex._meta.get_field("library").db_index
+        )
+        self.assertTrue(
+            ModelWithPrimaryKeyOneToOneNoDBIndex.history.model._meta.get_field(
+                "library"
+            ).db_index
+        )
+
+    def test_schema_editor_sql_omits_index_for_fk_db_index_false(self):
+        history_model = ModelWithForeignKeyDBIndex.history.model
+        with connection.schema_editor(collect_sql=True) as editor:
+            editor.create_model(history_model)
+
+        index_sql = [sql for sql in editor.collected_sql if "CREATE INDEX" in sql]
+        self.assertTrue(any("fk_default_id" in sql for sql in index_sql))
+        self.assertTrue(any("fk_indexed_id" in sql for sql in index_sql))
+        self.assertFalse(any("fk_no_index_id" in sql for sql in index_sql))
+        self.assertFalse(any("historic_fk_no_index_id" in sql for sql in index_sql))
 
 
 class HistoricForeignKeyTest(TestCase):
