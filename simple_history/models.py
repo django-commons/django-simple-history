@@ -316,8 +316,15 @@ class HistoricalRecords:
         fields = self.copy_fields(model)
         attrs.update(fields)
         attrs.update(self.get_extra_fields(model, fields))
-        # type in python2 wants str as a first argument
-        attrs.update(Meta=type("Meta", (), self.get_meta_options(model)))
+        # Inherit any Meta options declared on custom history bases, while
+        # letting get_meta_options take precedence and keeping the history
+        # model concrete.
+        meta_bases = tuple(
+            base.Meta for base in self.bases if hasattr(base, "Meta")
+        )
+        meta_options = self.get_meta_options(model)
+        meta_options["abstract"] = False
+        attrs.update(Meta=type("Meta", meta_bases, meta_options))
         if not inherited and self.table_name is not None:
             attrs["Meta"].db_table = self.table_name
 

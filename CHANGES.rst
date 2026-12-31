@@ -6,6 +6,9 @@ Unreleased
 
 **New features:**
 
+- Historical models now inherit ``Meta`` options from custom bases passed to
+  ``HistoricalRecords(bases=...)`` (gh-373)
+
 
 **Breaking changes:**
 

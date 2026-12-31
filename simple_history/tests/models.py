@@ -468,6 +468,17 @@ class AbstractBase(models.Model):
         abstract = True
 
 
+class HistoryMetaBase(models.Model):
+    class Meta:
+        abstract = True
+        unique_together = (("name", "history_date"),)
+
+
+class ConcreteMetaInheritance(models.Model):
+    name = models.CharField(max_length=50)
+    history = HistoricalRecords(bases=[HistoryMetaBase])
+
+
 class ConcreteAttr(AbstractBase):
     history = HistoricalRecords(bases=[AbstractBase])
 
