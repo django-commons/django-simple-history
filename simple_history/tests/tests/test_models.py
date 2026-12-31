@@ -57,6 +57,7 @@ from ..models import (
     Choice,
     City,
     ConcreteAttr,
+    ConcreteMetaInheritance,
     ConcreteExternal,
     ConcreteUtil,
     Contact,
@@ -70,6 +71,7 @@ from ..models import (
     ExternalModelWithAppLabel,
     FileModel,
     ForeignKeyToSelfModel,
+    HistoryMetaBase,
     HistoricalChoice,
     HistoricalCustomFKError,
     HistoricalPoll,
@@ -1480,6 +1482,17 @@ class HistoryManagerTest(TestCase):
             update_record, create_record = klass.history.all()
             self.assertTrue(isinstance(update_record, AbstractBase))
             self.assertTrue(isinstance(create_record, AbstractBase))
+
+    def test_meta_inheritance_from_bases(self):
+        history_model = ConcreteMetaInheritance.history.model
+        self.assertFalse(history_model._meta.abstract)
+        self.assertEqual(
+            history_model._meta.unique_together, (("name", "history_date"),)
+        )
+        obj = ConcreteMetaInheritance.objects.create(name="meta inheritance")
+        record = obj.history.get()
+        self.assertEqual(record.name, "meta inheritance")
+        self.assertIsInstance(record, HistoryMetaBase)
 
     def test_invalid_bases(self):
         invalid_bases = (AbstractBase, "InvalidBases")
