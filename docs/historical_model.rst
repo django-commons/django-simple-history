@@ -541,7 +541,7 @@ And you don't want to create database index for ``question``, it is necessary to
         history = HistoricalRecords(no_db_index=['question'])
 
 
-By default, django-simple-history keeps all indices. and even forces them on unique fields and relations.
+By default, django-simple-history keeps all indices from the tracked model, including adding indices for ``primary_key`` and ``unique`` fields (whose constraints cannot be preserved on the historical table). ``ForeignKey`` fields with ``db_index=False`` (and without ``unique=True`` or ``primary_key=True``) do not get an index on the historical model.
 WARNING: This will drop performance on historical lookups
 
 Tracking many to many relationships

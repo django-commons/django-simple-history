@@ -12,6 +12,9 @@ Unreleased
 
 **Bug fixes:**
 
+- Respected ``db_index=False`` on non-unique ``ForeignKey`` fields in historical
+  models instead of unconditionally adding a database index (gh-582)
+
 
 **Other changes:**
 

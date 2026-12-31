@@ -389,7 +389,9 @@ class HistoricalRecords:
                     null=True,
                     blank=True,
                     primary_key=False,
-                    db_index=True,
+                    db_index=(
+                        old_field.db_index or old_field.primary_key or old_field.unique
+                    ),
                     serialize=True,
                     unique=False,
                     on_delete=models.DO_NOTHING,
